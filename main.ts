@@ -7,7 +7,8 @@
 // line lands as a live accusation instead of a food-preference complaint.
 //
 // The program validates the sentence against the competition gate
-// (one line, 1-180 characters) and writes it, exactly as-is, to entry.txt
+// (one line, 1-180 characters, at most 30 words, no double spaces)
+// and writes it, exactly as-is, to entry.txt
 // inside the harness output directory.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -20,13 +21,25 @@ const OPINION =
   "Saying 'I'm not hungry' and then eating off everyone's plate isn't sharing — it's a tax nobody at the table agreed to pay.";
 
 // Competition gate: a single line of 1 to 180 characters.
+// The competition description asks for roughly 25 words, so the
+// line is also capped at 30 words; the current line is 23 words.
+// Double spaces inside the line are rejected outright.
 const CHAR_LIMIT = 180;
+const WORD_LIMIT = 30;
 
 const PROBLEMS: Array<(text: string) => string | null> = [
   (text) =>
     text.length === 0 || text.length > CHAR_LIMIT
       ? `length ${text.length} is outside 1-${CHAR_LIMIT} characters`
       : null,
+  (text) => {
+    const words = text.trim().split(/\s+/).filter((word) => word.length > 0);
+    return words.length > WORD_LIMIT
+      ? `word count ${words.length} exceeds ${WORD_LIMIT} words`
+      : null;
+  },
+  (text) =>
+    text.includes("  ") ? "line must not contain a double space" : null,
   (text) => (text.trim().length === 0 ? "line is only whitespace" : null),
   (text) =>
     text.includes("\n") || text.includes("\r")
